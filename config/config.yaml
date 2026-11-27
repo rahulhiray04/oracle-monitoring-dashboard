@@ -35,3 +35,9 @@ thresholds:
   disk:
     warning: 80
     critical: 90
+
+monitoring:
+  long_running_query_seconds: 60
+  top_sql_limit: 10
+  recent_alert_limit: 50
+  scheduler_failure_hours: 24

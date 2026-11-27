@@ -4,3 +4,20 @@ __pycache__/
 .env
 .streamlit/secrets.toml
 config/credentials.yaml
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Local runtime
+*.pid
+*.log
+
+# VS Code
+.vscode/
+
+# Copilot backup
+backup_before_live_monitoring/
