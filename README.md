@@ -10,6 +10,7 @@ Microsoft Edge (or another browser) connects to Streamlit on `127.0.0.1:8501`. S
 
 ```text
 app.py                         Streamlit connection page and dashboard
+mock_data/                      Synthetic management-demonstration snapshots
 components/                    Reusable database and optional host UI
 config/config.yaml              Refresh, thresholds, and monitoring limits
 db/connection.py               Thin-mode connections and sanitized errors
@@ -60,6 +61,12 @@ Service Name: ORCLPDB1
 Username: dashboard_monitor
 Password: enter the account password in the masked browser field
 ```
+
+## Demo mode
+
+Select **Launch demo mode** below the real connection form to open the full dashboard without Oracle access. Demo mode uses only synthetic data and shows a persistent `DEMO MODE · SYNTHETIC DATA · NOT CONNECTED TO ORACLE` banner on every dashboard page. Its identity is deliberately fictional (`DEMO_ORCL`, `DEMOPDB1`, `DEMO_ORCL1`, `demo-db.local`). It does not call the Oracle connection or monitoring functions. Select **Exit demo mode** to return to the real connection form; any connection details and demo snapshot state are cleared.
+
+Demo values are designed to demonstrate healthy, warning, critical, session, wait, SQL, scheduler, and alert views. They must not be used for operational decisions.
 
 Do not use SYS or SYSTEM as the dashboard login. Use a dedicated, least-privilege monitoring account. The application does not persist credentials; disconnect and close the browser session when finished.
 

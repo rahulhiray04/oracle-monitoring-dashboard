@@ -1,23 +1,29 @@
-.venv/
-__pycache__/
-*.pyc
-.env
-.streamlit/secrets.toml
-config/credentials.yaml
-
-# Python
-__pycache__/
-*.pyc
-*.pyo
+# Python environments
 .venv/
 venv/
 
-# Local runtime
-*.pid
+# Python cache
+__pycache__/
+*.pyc
+
+# PyInstaller
+build/
+dis*/
+
+# Credentials*.env
+*.env
+.streamlit/secrets.toml*config/credentials.yaml
+
+# Oracle *ecrets / wallet
+*.p12
+*.sso
+*.jks*cwallet.sso
+ewallet.p12
+
+#*Logs
 *.log
 
-# VS Code
-.vscode/
+# Local backup*backup_before_live_monitoring/
 
-# Copilot backup
-backup_before_live_monitoring/
+# *untime
+*.pid

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Any
 
 import pandas as pd
@@ -18,6 +17,7 @@ from components.database_panel import (
 )
 from db.connection import test_connection, validate_port
 from monitoring.database_monitor import QUERY_REGISTRY, collect_metrics, load_config
+from mock_data import DEMO_IDENTITY, collect_demo_metrics
 
 
 st.set_page_config(page_title="Oracle Monitoring Dashboard", layout="wide")
@@ -73,15 +73,23 @@ def clear_form() -> None:
 def disconnect() -> None:
     for key in (
         "connected",
+        "demo_mode",
         "connection_details",
         "connection_identity",
         "metrics_snapshot",
         "last_refresh",
         "last_successful_refresh",
+        "last_demo_refresh",
         "refresh_duration",
     ):
         st.session_state.pop(key, None)
     clear_form()
+
+
+def launch_demo_mode() -> None:
+    disconnect()
+    st.session_state["connected"] = False
+    st.session_state["demo_mode"] = True
 
 
 def connection_page() -> None:
@@ -102,6 +110,22 @@ def connection_page() -> None:
             test_clicked = st.form_submit_button("Test Connection", icon=":material/lan:")
             connect_clicked = st.form_submit_button("Connect and Open Dashboard", type="primary", icon=":material/arrow_forward:")
             clear_clicked = st.form_submit_button("Clear", on_click=clear_form)
+
+    left_rule, separator, right_rule = st.columns([1, 0.25, 1])
+    with left_rule:
+        st.divider()
+    with separator:
+        st.markdown("**OR**")
+    with right_rule:
+        st.divider()
+    st.caption("Explore the monitoring dashboard using synthetic demonstration data. No Oracle database connection is required.")
+    st.button(
+        "Launch demo mode",
+        key="launch_demo_mode",
+        icon=":material/visibility:",
+        width="stretch",
+        on_click=launch_demo_mode,
+    )
 
     if clear_clicked:
         st.info("Connection fields cleared.")
@@ -130,6 +154,7 @@ def connection_page() -> None:
                 second.metric("Service name", result.get("service_name") or "Unavailable", border=True)
                 third.metric("Instance name", result.get("instance_name") or "Unavailable", border=True)
                 if connect_clicked:
+                    st.session_state["demo_mode"] = False
                     st.session_state["connection_details"] = details
                     st.session_state["connection_identity"] = {
                         "database_name": result.get("database_name"),
@@ -189,12 +214,19 @@ def count_or_unavailable(result: dict[str, Any]) -> int | str:
     return len(result_frame(result)) if result.get("ok") else "Unavailable"
 
 
-def render_overview(results: dict[str, Any], connection_identity: dict[str, Any], connection_ok: bool) -> None:
+def render_overview(
+    results: dict[str, Any],
+    connection_identity: dict[str, Any],
+    connection_ok: bool,
+    demo_mode: bool = False,
+) -> None:
     st.title("Overview")
     info = record_for(results, "database_info")
     overview = record_for(results, "overview_metrics")
     identity = {**connection_identity, **info}
-    if connection_ok:
+    if demo_mode:
+        st.info("Connection Status: DEMO · synthetic monitoring data")
+    elif connection_ok:
         st.success("Database UP · connection established for this refresh")
     else:
         st.error("Database DOWN or unreachable · latest monitoring refresh could not connect")
@@ -392,9 +424,12 @@ def render_alerts(results: dict[str, Any]) -> None:
     dataframe_or_warning(results, "scheduler_failures", "Recent Scheduler failures")
 
 
-def render_diagnostics(results: dict[str, Any], batch: dict[str, Any]) -> None:
+def render_diagnostics(results: dict[str, Any], batch: dict[str, Any], demo_mode: bool = False) -> None:
     st.title("Diagnostics")
-    st.caption("Required SELECT grants are suggestions for DBA review only. The app never executes grants.")
+    if demo_mode:
+        st.info("Synthetic demonstration results only. Oracle views were not queried.")
+    else:
+        st.caption("Required SELECT grants are suggestions for DBA review only. The app never executes grants.")
     diagnostic_rows = []
     metrics = batch.get("metrics", results)
     for name in QUERY_REGISTRY:
@@ -403,7 +438,7 @@ def render_diagnostics(results: dict[str, Any], batch: dict[str, Any]) -> None:
         grants = "\n".join(grant_review_hint(view) for view in views)
         diagnostic_rows.append({
             "metric": name,
-            "status": "Available" if result.get("ok") else "Unavailable",
+            "status": "Synthetic" if demo_mode and result.get("ok") else "Available" if result.get("ok") else "Unavailable",
             "duration_seconds": round(float(result.get("duration_seconds", 0)), 3),
             "expected_views": ", ".join(views),
             "sanitized_error": result.get("error", ""),
@@ -416,25 +451,53 @@ def render_diagnostics(results: dict[str, Any], batch: dict[str, Any]) -> None:
 
 
 def render_dashboard() -> None:
-    connection_details = st.session_state["connection_details"]
-    connection_identity = st.session_state.get("connection_identity", {})
+    demo_mode = bool(st.session_state.get("demo_mode", False))
+    if demo_mode:
+        connection_details = {
+            "connection_name": "Synthetic demonstration",
+            "host": DEMO_IDENTITY["hostname"],
+            "port": 1521,
+            "service_name": DEMO_IDENTITY["service_name"],
+            "username": "DEMO_USER",
+        }
+        connection_identity = {
+            **DEMO_IDENTITY,
+        }
+        with st.container(border=True):
+            banner_text, banner_tag = st.columns([4, 1])
+            with banner_text:
+                st.warning("DEMO MODE • SYNTHETIC DATA • NOT CONNECTED TO ORACLE")
+            with banner_tag:
+                st.badge("SYNTHETIC ONLY", color="blue", width="stretch")
+    else:
+        connection_details = st.session_state["connection_details"]
+        connection_identity = st.session_state.get("connection_identity", {})
     st.session_state.setdefault("refresh_interval", CONFIG["refresh_seconds"])
     st.session_state.setdefault("auto_refresh", True)
     with st.sidebar:
         st.title("Oracle Monitoring")
-        st.badge("Connected", icon=":material/check_circle:", color="green", width="stretch")
+        st.badge(
+            "Connection Status: DEMO" if demo_mode else "Connection Status: CONNECTED",
+            icon=":material/visibility:" if demo_mode else ":material/check_circle:",
+            color="orange" if demo_mode else "green",
+            width="stretch",
+        )
         st.caption(f"{connection_details['connection_name']} · {connection_details['host']}:{connection_details['port']}")
         st.caption(f"Database: {connection_identity.get('database_name') or 'Checking...'}")
         st.selectbox("Refresh interval", (15, 30, 60, 300), key="refresh_interval", format_func=lambda value: f"{value} seconds")
         st.toggle("Auto refresh", key="auto_refresh")
         if st.button("Refresh now", icon=":material/refresh:", width="stretch"):
             st.rerun()
-        st.caption(f"Last successful refresh: {st.session_state.get('last_successful_refresh', 'Not yet')}")
+        refresh_label = "Last demo snapshot" if demo_mode else "Last successful refresh"
+        refresh_key = "last_demo_refresh" if demo_mode else "last_successful_refresh"
+        st.caption(f"{refresh_label}: {st.session_state.get(refresh_key, 'Not yet')}")
         page = st.radio("Page", PAGES, key="active_page")
-        if st.button("Change database", icon=":material/swap_horiz:", width="stretch", key="change_database"):
+        exit_label = "Exit demo mode" if demo_mode else "Change database"
+        exit_key = "exit_demo_mode" if demo_mode else "change_database"
+        if st.button(exit_label, icon=":material/swap_horiz:", width="stretch", key=exit_key):
             disconnect()
             st.rerun()
-        if st.button("Disconnect", icon=":material/link_off:", width="stretch", key="disconnect_dashboard"):
+        if not demo_mode and st.button("Disconnect", icon=":material/link_off:", width="stretch", key="disconnect_dashboard"):
             disconnect()
             st.rerun()
         if CONFIG.get("_warning"):
@@ -444,13 +507,18 @@ def render_dashboard() -> None:
 
     @st.fragment(run_every=run_every, key="oracle_dashboard_refresh")
     def dashboard_content() -> None:
-        with st.spinner("Refreshing Oracle metrics..."):
-            batch = collect_metrics(connection_details, CONFIG)
+        if demo_mode:
+            batch = collect_demo_metrics(CONFIG)
+        else:
+            with st.spinner("Refreshing Oracle metrics..."):
+                batch = collect_metrics(connection_details, CONFIG)
         results = batch["metrics"]
         st.session_state["metrics_snapshot"] = results
         st.session_state["last_refresh"] = batch["refreshed_at"]
         st.session_state["refresh_duration"] = batch["duration_seconds"]
-        if batch.get("connection_ok") or any(result.get("ok") for result in results.values()):
+        if demo_mode:
+            st.session_state["last_demo_refresh"] = batch["refreshed_at"]
+        elif batch.get("connection_ok") or any(result.get("ok") for result in results.values()):
             st.session_state["last_successful_refresh"] = batch["refreshed_at"]
         identity_result = results.get("database_info", {})
         if identity_result.get("ok") and identity_result.get("data"):
@@ -459,7 +527,12 @@ def render_dashboard() -> None:
                 **identity_result["data"],
             }
         if page == "Overview":
-            render_overview(results, st.session_state.get("connection_identity", connection_identity), batch.get("connection_ok", False))
+            render_overview(
+                results,
+                st.session_state.get("connection_identity", connection_identity),
+                batch.get("connection_ok", False),
+                demo_mode,
+            )
         elif page == "Performance":
             render_performance(results)
         elif page == "Storage":
@@ -471,13 +544,16 @@ def render_dashboard() -> None:
         elif page == "Alerts":
             render_alerts(results)
         else:
-            render_diagnostics(results, batch)
+            render_diagnostics(results, batch, demo_mode)
 
     dashboard_content()
 
 
 st.session_state.setdefault("connected", False)
-if st.session_state["connected"] and st.session_state.get("connection_details"):
+st.session_state.setdefault("demo_mode", False)
+if st.session_state["demo_mode"]:
+    render_dashboard()
+elif st.session_state["connected"] and st.session_state.get("connection_details"):
     render_dashboard()
 else:
     connection_page()

@@ -1,0 +1,37 @@
+application:
+  name: Oracle Monitoring Dashboard
+  refresh_seconds: 30
+
+databases:
+
+  DB1:
+    host: YOUR_DB1_HOST
+    port: 1521
+    service_name: YOUR_DB1_SERVICE
+
+  DB2:
+    host: YOUR_DB2_HOST
+    port: 1521
+    service_name: YOUR_DB2_SERVICE
+
+thresholds:
+
+  tablespace:
+    warning: 80
+    critical: 90
+
+  long_query_minutes:
+    warning: 10
+    critical: 30
+
+  cpu:
+    warning: 75
+    critical: 90
+
+  memory:
+    warning: 80
+    critical: 90
+
+  disk:
+    warning: 80
+    critical: 90
