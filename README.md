@@ -51,6 +51,14 @@ From the project directory:
 
 The app binds only to localhost. Open [http://localhost:8501](http://localhost:8501). The script opens Microsoft Edge when it can find it; otherwise it prints the URL.
 
+The existing Python launcher can also be started directly:
+
+```powershell
+python launcher.py
+```
+
+It uses `127.0.0.1:8501` by default. For local validation on a different port, set `ORACLE_MONITORING_PORT` before starting it, for example `$env:ORACLE_MONITORING_PORT = '8502'; python launcher.py`.
+
 Example connection fields (placeholders only):
 
 ```text
@@ -147,3 +155,56 @@ The PID marker is stored in the local temporary directory and is project-specifi
 ## Monitoring and future growth
 
 Snapshots refresh at the selected interval, but are not historical trends. For retained time-series data, centralized scraping, OpenTelemetry export, or fleet-wide alerting, an exporter plus Prometheus/Grafana or an OpenTelemetry backend can be evaluated later. They are intentionally not part of this simple local dashboard.
+
+## DBA Assistant
+
+The **DBA Assistant** page is a deterministic, local rule engine. It does not use an LLM, Microsoft service, cloud API, or internet connection. User text is parsed into a fixed intent and an immutable allowlisted tool; chat text is never converted into executable administrative SQL. Session history is limited to this Streamlit session and stores only safe intent summaries, not SQL text, passwords, or result sets.
+
+### Account profiles
+
+| Profile | Purpose | Allowed tools |
+| --- | --- | --- |
+| `MONITORING • READ ONLY` | Health, sessions, locks, waits, storage, SQL statistics, diagnostics | Predefined read-only queries and action preparation only |
+| `SQL LAB • RESTRICTED SELECT` | Controlled SELECT queries | SQL Lab validator and separate SQL Lab connection only |
+| `OPERATOR • PRIVILEGED ACTIONS` | Reviewed, allowlisted operational actions | Registered read tools and guarded action tools only |
+
+Permission summary:
+
+| Tool class | Monitoring | SQL Lab | Operator |
+| --- | --- | --- | --- |
+| Health, sessions, blockers, SQL details, ETA, tablespaces, alerts | Allowed when granted | Denied | Allowed for reads; Monitoring is preferred where available |
+| Existing cursor plan | Allowed when granted | Denied unless ownership can be established (not enabled here) | Allowed |
+| User SELECT | Denied | Allowed through the separate restricted account | Denied by default |
+| Prepare kill/cancel preview | Allowed, read-only | Denied | Allowed |
+| Execute kill/cancel | Denied | Denied | Registry permits Operator only; config and safety gates still apply |
+
+Profiles keep separate usernames, passwords, tested database identities, and connection contexts. Profile selection does not connect. `COPY CONNECTION ADDRESS` copies only host, port, and service name; it never copies credentials. Credentials remain in session memory and are cleared on disconnect. Never use SYS or SYSTEM. Operator credentials should belong to a dedicated audited account.
+
+### SQL Lab
+
+SQL Lab accepts a single `SELECT` or `WITH...SELECT`, applies a layered local validator, sets a driver call-timeout, and fetches at most the configured row count (default 100, maximum 1,000). The application does not claim that Oracle itself processed only that many rows. CSV export requires a separate click. Database grants remain the actual security boundary: use an account with SELECT only on specifically approved application objects, no `SELECT ANY TABLE`, DML, DDL, or dangerous package execution. The validator is defense in depth, not a replacement for least privilege.
+
+### Plans and ETA
+
+The existing cursor plan uses a fixed `DBMS_XPLAN.DISPLAY_CURSOR` call, omits bind values, and may not find cursors aged out of the shared pool. SQL Lab cursor-plan access is denied because this implementation does not prove that a shared-pool SQL ID belongs to that profile. It is not a SQL Lab explain-plan table workflow. ETA uses fresh `GV$SESSION_LONGOPS` progress only when a complete session identity and meaningful work counters are present; otherwise it explicitly reports ETA unavailable. Any plan observations are review suggestions, not automatic changes.
+
+### Operator actions
+
+The only implemented real action path is Kill Session, and it is **disabled by default** (`enable_kill_session: false`). Real Cancel SQL remains prepare-only until its Oracle-version-specific syntax is validated; it never falls back to Kill Session. Demo Mode supports kill/cancel simulations using typed confirmation, risk checks, revalidation, and an in-memory state update; it never opens Oracle connections or submits SQL.
+
+An action requires a 60-second preview, full SID/SERIAL#/instance identity, risk assessment, exact typed confirmation (`KILL <SID>,<SERIAL#>,@<INSTANCE>` or `CANCEL SQL ...`), acknowledgement, Operator profile, and immediate revalidation. BLOCKED targets cannot execute. Kill SQL is rendered from validated numeric fields in a fixed server-side template. Real execution has not been validated against Oracle and must remain disabled until an authorized DBA approves a non-production test.
+
+Supported deterministic requests include database health, active/blocking sessions, session details, SQL details, existing cursor plans, Oracle long-operation ETA, tablespaces above a percentage, recent alerts, controlled SELECT, and kill/cancel preparation. Real Cancel SQL remains blocked until its exact behavior is validated for the target Oracle release. Unsupported destructive or administrative requests receive an explanation and safe read-only alternative.
+
+Unsupported administrative requests are blocked. The Assistant does not expose shutdown/startup, object or tablespace deletion, user/privilege changes, DDL, Data Pump, recovery, file/host/shell commands, arbitrary PL/SQL, or unrestricted administrative SQL.
+
+### Audit and governance
+
+Audit metadata is stored locally at `%LOCALAPPDATA%\OracleMonitoringTool\audit\assistant_audit.db` (or the user data directory on non-Windows systems), never in the PyInstaller extraction directory. The default retention setting is 180 days. Audit records omit passwords, raw chat, SQL result sets, full SQL text, and bind values. Audit history is view-only in the app; CSV export requires confirmation. Treat the local audit as application evidence, not a substitute for Oracle unified auditing or organizational change control.
+
+Have an authorized DBA review the non-automatic templates in `docs/oracle_accounts/` before making grants. Real privileged actions are disabled in `config/config.yaml`; enabling one requires a deliberate file edit, governance approval, and application restart. The application allowlist does not reduce the effective database privileges of the configured Oracle account.
+
+### PyInstaller
+
+`OracleMonitoringTool.spec` includes the `assistant/` and `docs/` directories and Assistant hidden imports alongside the existing app assets. No executable rebuild was performed for this change. Mutable audit data is resolved under the per-user application-data directory at runtime.#   o r a c l e - m o n i t o r i n g - d a s h b o a r d  
+ 
