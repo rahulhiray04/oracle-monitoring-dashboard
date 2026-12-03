@@ -1,0 +1,16 @@
+-- REVIEW WITH AN AUTHORIZED ORACLE DBA BEFORE EXECUTION.
+-- Documentation template only. The application never runs this file.
+-- Create a dedicated, attributable operator account using the approved credential process.
+-- Never use SYS or SYSTEM and do not grant DBA by default.
+-- CREATE USER DASHBOARD_OPERATOR IDENTIFIED BY <approved-secret>;
+-- GRANT CREATE SESSION TO DASHBOARD_OPERATOR;
+--
+-- Real Kill Session is disabled by default in config.yaml. Oracle session termination
+-- normally requires ALTER SYSTEM. This privilege is broad; Oracle does not provide a
+-- universally granular privilege limited to one application-generated kill statement.
+-- Only after formal security/DBA approval, assess the full grant implications:
+-- GRANT ALTER SYSTEM TO DASHBOARD_OPERATOR;
+--
+-- Confirm Oracle auditing, monitoring, emergency access, account expiry/rotation,
+-- and non-production validation before enabling the application feature.
+-- Cancel SQL is prepare-only until exact Oracle-version behavior is verified.

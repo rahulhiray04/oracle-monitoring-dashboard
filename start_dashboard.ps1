@@ -1,6 +1,6 @@
 param(
     [ValidateRange(1, 65535)]
-    [int]$Port = 8501
+    [int]$Port = 8502
 )
 
 $ErrorActionPreference = 'Stop'

@@ -18,12 +18,26 @@ from components.database_panel import (
 from db.connection import test_connection, validate_port
 from monitoring.database_monitor import QUERY_REGISTRY, collect_metrics, load_config
 from mock_data import DEMO_IDENTITY, collect_demo_metrics
+from assistant.ui import render_assistant_page, render_audit_history, render_settings_page
+from assistant.help import render_assistant_help
 
 
 st.set_page_config(page_title="Oracle Monitoring Dashboard", layout="wide")
 
 CONFIG = load_config()
-PAGES = ("Overview", "Performance", "Storage", "Sessions", "Locks", "Alerts", "Diagnostics")
+PAGES = (
+    "Overview",
+    "Performance",
+    "Storage",
+    "Sessions",
+    "Locks",
+    "Alerts",
+    "Diagnostics",
+    "DBA Assistant",
+    "Assistant Help",
+    "Settings",
+    "Audit History",
+)
 FORM_KEYS = (
     "form_connection_name",
     "form_host",
@@ -81,8 +95,26 @@ def disconnect() -> None:
         "last_successful_refresh",
         "last_demo_refresh",
         "refresh_duration",
+        "assistant_profiles",
+        "assistant_chat_history",
+        "assistant_selected_profile",
+        "assistant_action_preview",
+        "assistant_preview_profile",
+        "assistant_preview_tool",
+        "assistant_demo_state",
+        "assistant_last_request",
+        "assistant_action_result",
+        "assistant_sql_lab_text",
+        "assistant_sql_lab_row_limit",
+        "assistant_typed_confirmation",
+        "assistant_action_acknowledgement",
+        "assistant_preview_confirmation_ready",
+        "assistant_safety_level",
     ):
         st.session_state.pop(key, None)
+    for key in list(st.session_state.keys()):
+        if key.startswith("assistant_profile_") or key.startswith("assistant_copy_"):
+            st.session_state.pop(key, None)
     clear_form()
 
 
@@ -126,6 +158,9 @@ def connection_page() -> None:
         width="stretch",
         on_click=launch_demo_mode,
     )
+    if st.button("Assistant Help", key="open_assistant_help_without_connection", icon=":material/help:", width="stretch"):
+        st.session_state["show_assistant_help_without_connection"] = True
+        st.rerun()
 
     if clear_clicked:
         st.info("Connection fields cleared.")
@@ -543,8 +578,23 @@ def render_dashboard() -> None:
             render_locks(results)
         elif page == "Alerts":
             render_alerts(results)
-        else:
+        elif page == "Diagnostics":
             render_diagnostics(results, batch, demo_mode)
+        elif page == "DBA Assistant":
+            render_assistant_page(
+                demo_mode,
+                st.session_state.get("connection_identity", connection_identity),
+                CONFIG.get("assistant", {}),
+            )
+        elif page == "Assistant Help":
+            render_assistant_help(CONFIG.get("assistant", {}), demo_mode)
+        elif page == "Settings":
+            render_settings_page(
+                demo_mode,
+                st.session_state.get("connection_identity", connection_identity),
+            )
+        else:
+            render_audit_history(int(CONFIG.get("assistant", {}).get("audit_retention_days", 180)))
 
     dashboard_content()
 
@@ -555,5 +605,10 @@ if st.session_state["demo_mode"]:
     render_dashboard()
 elif st.session_state["connected"] and st.session_state.get("connection_details"):
     render_dashboard()
+elif st.session_state.get("show_assistant_help_without_connection"):
+    render_assistant_help(CONFIG.get("assistant", {}), demo_mode=False)
+    if st.button("Return to database connection", key="return_to_connection"):
+        st.session_state["show_assistant_help_without_connection"] = False
+        st.rerun()
 else:
     connection_page()

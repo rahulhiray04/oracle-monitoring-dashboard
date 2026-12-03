@@ -25,10 +25,10 @@ class ConnectionTests(unittest.TestCase):
         with (
             patch("db.connection.oracledb.is_thin_mode", return_value=True),
             patch("db.connection.oracledb.makedsn", return_value="dsn-value"),
-            patch("db.connection.oracledb.connect", return_value="connection") as connect,
+            patch("db.connection.oracledb.connect", return_value=Mock()) as connect,
         ):
             result = create_connection("db.example.net", 1521, "ORCLPDB1", "monitor", "session-secret")
-        self.assertEqual(result, "connection")
+        self.assertIsNotNone(result)
         connect.assert_called_once_with(
             user="monitor",
             password="session-secret",

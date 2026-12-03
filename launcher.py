@@ -1,3 +1,4 @@
+import os
 import sys
 import time
 import socket
@@ -8,8 +9,8 @@ from pathlib import Path
 from streamlit.web import cli as stcli
 
 
-HOST = "127.0.0.1"
-PORT = 8501
+HOST = os.environ.get("ORACLE_MONITORING_HOST", "127.0.0.1")
+PORT = int(os.environ.get("ORACLE_MONITORING_PORT", "8501"))
 
 
 def resource_path(relative_path: str) -> Path:

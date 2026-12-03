@@ -15,7 +15,7 @@ from monitoring.database_monitor import (
 
 class DatabaseMonitorTests(unittest.TestCase):
     def test_registry_contains_only_nonempty_read_only_queries(self):
-        self.assertEqual(len(QUERY_REGISTRY), 14)
+        self.assertEqual(len(QUERY_REGISTRY), 18)
         for name in QUERY_REGISTRY:
             with self.subTest(query=name):
                 self.assertTrue(get_query_sql(name).lstrip().upper().startswith(("SELECT", "WITH")))

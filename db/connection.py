@@ -21,6 +21,7 @@ _ERROR_MESSAGES = {
     "DPY-6005": "python-oracledb could not establish a connection. Verify network access and connection details.",
     "ORA-00942": "The account cannot access a required Oracle view or object. Ask a DBA to review the required SELECT privilege.",
     "ORA-01031": "The account lacks a required Oracle privilege. Ask a DBA to review the required SELECT privilege.",
+    "ORA-00031": "Oracle marked the session for kill. Transaction rollback may continue and completion is not immediate.",
 }
 
 
@@ -55,6 +56,9 @@ def create_connection(
     username: str,
     password: str,
     timeout_seconds: float = 5,
+    program: str = "OracleMonitoringDashboard",
+    module: str | None = None,
+    action: str | None = None,
 ) -> oracledb.Connection:
     """Create one short-lived Thin-mode connection; callers own its cleanup."""
     if not oracledb.is_thin_mode():
@@ -64,13 +68,22 @@ def create_connection(
     if not password:
         raise ValueError("Password is required.")
     dsn = build_dsn(host, port, service_name)
-    return oracledb.connect(
+    connection = oracledb.connect(
         user=username.strip(),
         password=password,
         dsn=dsn,
         tcp_connect_timeout=timeout_seconds,
-        program="OracleMonitoringDashboard",
+        program=program,
     )
+    try:
+        if module is not None and hasattr(connection, "module"):
+            connection.module = module
+        if action is not None and hasattr(connection, "action"):
+            connection.action = action
+    except Exception:
+        connection.close()
+        raise
+    return connection
 
 
 def get_oracle_error_code(exception: BaseException) -> str | None:

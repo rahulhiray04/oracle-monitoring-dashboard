@@ -41,3 +41,24 @@ monitoring:
   top_sql_limit: 10
   recent_alert_limit: 50
   scheduler_failure_hours: 24
+
+assistant:
+  enabled: true
+  local_rule_based: true
+  llm_enabled: false
+  chat_history_limit: 50
+  action_preview_expiry_seconds: 60
+  sql_lab_default_row_limit: 100
+  sql_lab_max_row_limit: 1000
+  sql_lab_timeout_seconds: 30
+  audit_retention_days: 180
+  enable_kill_session: false
+  enable_cancel_sql: false
+  allow_database_links_in_sql_lab: false
+  protected_users:
+    - SYS
+    - SYSTEM
+    - DBSNMP
+  protected_modules:
+    - ORACLE_MONITORING_TOOL
+  critical_application_users: []

@@ -1,0 +1,10 @@
+-- REVIEW WITH AN AUTHORIZED ORACLE DBA BEFORE EXECUTION.
+-- Documentation template only. The application never runs this file.
+-- Revoke only after checking dependencies, change approval, and the intended account.
+-- REVOKE SELECT ON SYS.GV_$SESSION FROM DASHBOARD_MONITOR;
+-- REVOKE SELECT ON APPROVED_APP.SAFE_REPORTING_VIEW FROM DASHBOARD_SQL_LAB;
+-- REVOKE ALTER SYSTEM FROM DASHBOARD_OPERATOR;
+-- DROP USER DASHBOARD_MONITOR;
+-- DROP USER DASHBOARD_SQL_LAB;
+-- DROP USER DASHBOARD_OPERATOR;
+-- Account deletion is intentionally not automated or exposed by the application.

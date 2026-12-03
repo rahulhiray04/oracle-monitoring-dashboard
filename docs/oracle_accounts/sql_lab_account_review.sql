@@ -1,0 +1,11 @@
+-- REVIEW WITH AN AUTHORIZED ORACLE DBA BEFORE EXECUTION.
+-- Documentation template only. The application never runs this file.
+-- Create credentials only through the approved secret-management process.
+-- CREATE USER DASHBOARD_SQL_LAB IDENTIFIED BY <approved-secret>;
+-- GRANT CREATE SESSION TO DASHBOARD_SQL_LAB;
+-- Grant SELECT only on explicitly approved application views/tables, for example:
+-- GRANT SELECT ON APPROVED_APP.SAFE_REPORTING_VIEW TO DASHBOARD_SQL_LAB;
+-- Do not grant SELECT ANY TABLE by default.
+-- Do not grant DML, DDL, ALTER SYSTEM, CREATE ANY privileges, or EXECUTE on dangerous packages.
+-- Review inherited roles, PUBLIC grants, definer-rights routines, database links,
+-- external tables, and views that may expose sensitive columns.
